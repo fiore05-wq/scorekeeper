@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passeggino Express - Punteggio</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f8ff; /* Azzurrino pastello */
+            background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23d4e6f1" fill-opacity="0.4"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+        }
+
+        .container {
+            max-width: 800px;
+        }
+
+        .title-header {
+            font-family: 'Fredoka One', cursive;
+            color: #ff8c00; /* Arancione scuro */
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .stroller-trophy {
+            font-size: 3rem;
+            color: #ffd700;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .team-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1rem;
+            border-radius: 15px;
+            background-color: #ffffff;
+        }
+
+        /* Stile per la prima squadra in classifica */
+        .team-card.gold-medal {
+            background: linear-gradient(145deg, #fff2a8, #ffd700);
+            border: 2px solid #ffc107;
+            transform: scale(1.03);
+        }
+
+        .team-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .team-score {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ff8c00;
+        }
+
+        .score-controls .btn {
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            margin: 0 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container my-5">
+        <header class="text-center mb-4">
+            <h1 class="display-3 title-header">Passeggino Express <span class="stroller-trophy">🏆</span></h1>
+            <p class="lead">Segnapunti ufficiale del torneo</p>
+        </header>
+
+        <div class="card p-4 mb-5">
+            <h3 class="mb-3">Aggiungi una Squadra</h3>
+            <div class="input-group">
+                <input type="text" id="teamNameInput" class="form-control" placeholder="Nome della squadra (max 8)" aria-label="Nome della squadra">
+                <button class="btn btn-primary fw-bold" type="button" id="addTeamBtn">Aggiungi</button>
+            </div>
+            <div id="alertMessage" class="form-text text-danger mt-2 d-none">Raggiunto il numero massimo di squadre (8).</div>
+        </div>
+
+        <div id="scoreboard">
+            <h2 class="text-center mb-4">Classifica</h2>
+            <div id="teamList">
+                </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const addTeamBtn = document.getElementById('addTeamBtn');
+            const teamNameInput = document.getElementById('teamNameInput');
+            const teamList = document.getElementById('teamList');
+            const alertMessage = document.getElementById('alertMessage');
+            
+            let teams = [];
+            const MAX_TEAMS = 8;
+
+            // Funzione per renderizzare e ordinare le squadre
+            const renderTeams = () => {
+                // Ordina le squadre in base al punteggio (decrescente)
+                teams.sort((a, b) => b.score - a.score);
+                
+                teamList.innerHTML = ''; // Pulisce la lista attuale
+
+                if (teams.length === 0) {
+                    teamList.innerHTML = '<p class="text-center text-muted">Nessuna squadra ancora iscritta. Aggiungine una per iniziare!</p>';
+                    return;
+                }
+
+                teams.forEach((team, index) => {
+                    const teamCard = document.createElement('div');
+                    teamCard.className = 'team-card';
+                    
+                    // Aggiunge la classe "gold-medal" solo alla prima squadra
+                    if (index === 0 && team.score > 0) {
+                        teamCard.classList.add('gold-medal');
+                    }
+                    
+                    teamCard.innerHTML = `
+                        <div class="d-flex align-items-center">
+                            <span class="team-name">${team.name}</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="score-controls">
+                                <button class="btn btn-danger btn-sm" onclick="updateScore(${team.id}, -1)">-</button>
+                                <button class="btn btn-success btn-sm" onclick="updateScore(${team.id}, 1)">+</button>
+                            </div>
+                            <span class="team-score ms-3">${team.score}</span>
+                        </div>
+                    `;
+                    teamList.appendChild(teamCard);
+                });
+            };
+            
+            // Funzione per aggiungere una nuova squadra
+            const addTeam = () => {
+                const name = teamNameInput.value.trim();
+                if (name && teams.length < MAX_TEAMS) {
+                    const newTeam = {
+                        id: Date.now(), // ID univoco
+                        name: name,
+                        score: 0
+                    };
+                    teams.push(newTeam);
+                    teamNameInput.value = ''; // Pulisce l'input
+                    renderTeams();
+                }
+
+                // Gestione limite squadre
+                if (teams.length >= MAX_TEAMS) {
+                    addTeamBtn.disabled = true;
+                    teamNameInput.disabled = true;
+                    alertMessage.classList.remove('d-none');
+                }
+            };
+            
+            // Funzione globale per aggiornare il punteggio
+            window.updateScore = (id, value) => {
+                const team = teams.find(t => t.id === id);
+                if (team) {
+                    team.score += value;
+                    if (team.score < 0) team.score = 0; // Impedisce punteggi negativi
+                    renderTeams();
+                }
+            };
+            
+            // Event Listeners
+            addTeamBtn.addEventListener('click', addTeam);
+            teamNameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addTeam();
+                }
+            });
+
+            // Renderizzazione iniziale
+            renderTeams();
+        });
+    </script>
+</body>
+</html>
